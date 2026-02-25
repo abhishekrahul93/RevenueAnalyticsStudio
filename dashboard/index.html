@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Revenue Analytics Studio — Marketing & Engagement Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg:       #0d0f1a;
+      --surface:  #151825;
+      --card:     #1c2033;
+      --border:   #252a3d;
+      --text:     #e2e8f0;
+      --muted:    #64748b;
+      --accent:   #6366f1;
+      --green:    #10b981;
+      --red:      #ef4444;
+      --yellow:   #f59e0b;
+      --blue:     #3b82f6;
+      --purple:   #8b5cf6;
+      --pink:     #ec4899;
+      --teal:     #14b8a6;
+      --orange:   #f97316;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 13px;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1c2033 0%, #151825 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .header-left { display: flex; align-items: center; gap: 14px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 900; color: white;
+    }
+    .header-title { font-size: 16px; font-weight: 700; color: var(--text); }
+    .header-sub   { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .badge {
+      padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+      background: rgba(16,185,129,.15); color: var(--green); border: 1px solid rgba(16,185,129,.25);
+    }
+    .date-filter {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor: pointer;
+    }
+    .date-filter:hover { border-color: var(--accent); }
+
+    /* ── Tabs ── */
+    .tabs {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 0 32px; display: flex; gap: 4px;
+    }
+    .tab {
+      padding: 12px 18px; font-size: 12px; font-weight: 600; cursor: pointer;
+      color: var(--muted); border-bottom: 2px solid transparent;
+      transition: all .2s; user-select: none;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* ── Layout ── */
+    .container { padding: 24px 32px; max-width: 1600px; margin: 0 auto; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* ── KPI Cards ── */
+    .kpi-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 24px; }
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px;
+      transition: transform .2s, border-color .2s;
+    }
+    .kpi-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
+    .kpi-value { font-size: 22px; font-weight: 800; margin: 6px 0 4px; color: var(--text); }
+    .kpi-delta { font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 3px; }
+    .kpi-delta.up   { color: var(--green); }
+    .kpi-delta.down { color: var(--red); }
+
+    /* ── Grid ── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .grid-3-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 16px; }
+    .full-row { margin-bottom: 16px; }
+
+    /* ── Chart Cards ── */
+    .chart-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px;
+    }
+    .chart-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+    .chart-title  { font-size: 13px; font-weight: 700; color: var(--text); }
+    .chart-subtitle { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .chart-actions { display: flex; gap: 6px; }
+    .chip {
+      padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 600;
+      background: rgba(99,102,241,.15); color: var(--accent); border: 1px solid rgba(99,102,241,.25);
+      cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+    canvas { max-height: 260px; }
+
+    /* ── Funnel ── */
+    .funnel-wrapper { padding: 8px 0; }
+    .funnel-step {
+      display: flex; align-items: center; gap: 12px; padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .funnel-step:last-child { border-bottom: none; }
+    .funnel-label { width: 120px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .funnel-bar-wrap { flex: 1; height: 28px; background: rgba(255,255,255,.04); border-radius: 6px; overflow: hidden; }
+    .funnel-bar { height: 100%; border-radius: 6px; transition: width 1s ease; display: flex; align-items: center; padding-left: 10px; font-size: 11px; font-weight: 700; color: white; }
+    .funnel-meta { width: 120px; text-align: right; font-size: 12px; }
+    .funnel-count { font-weight: 700; }
+    .funnel-conv  { font-size: 10px; color: var(--muted); }
+
+    /* ── Table ── */
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .data-table th { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .6px; font-weight: 700; white-space: nowrap; }
+    .data-table td { padding: 10px 12px; border-bottom: 1px solid rgba(37,42,61,.5); }
+    .data-table tr:hover td { background: rgba(99,102,241,.05); }
+    .data-table tr:last-child td { border-bottom: none; }
+
+    /* pill-style values */
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; }
+    .pill-green  { background: rgba(16,185,129,.15); color: var(--green); }
+    .pill-yellow { background: rgba(245,158,11,.15); color: var(--yellow); }
+    .pill-red    { background: rgba(239,68,68,.15);  color: var(--red); }
+    .pill-blue   { background: rgba(59,130,246,.15); color: var(--blue); }
+
+    /* sparkline */
+    .spark-cell { display: flex; align-items: center; gap: 8px; }
+
+    /* ── Progress bars ── */
+    .progress-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .progress-label { width: 100px; font-size: 11px; color: var(--muted); font-weight: 600; }
+    .progress-bar-wrap { flex: 1; height: 8px; background: rgba(255,255,255,.06); border-radius: 4px; overflow: hidden; }
+    .progress-bar { height: 100%; border-radius: 4px; transition: width 1s ease; }
+    .progress-value { width: 50px; text-align: right; font-size: 12px; font-weight: 700; }
+
+    /* ── Insights Panel ── */
+    .insight-panel {
+      background: linear-gradient(135deg, rgba(99,102,241,.08), rgba(139,92,246,.08));
+      border: 1px solid rgba(99,102,241,.25); border-radius: 12px; padding: 20px;
+      margin-bottom: 16px;
+    }
+    .insight-title { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 12px; text-transform: uppercase; letter-spacing: .6px; }
+    .insight-item { display: flex; gap: 10px; margin-bottom: 10px; }
+    .insight-icon { font-size: 16px; }
+    .insight-text { font-size: 12px; color: var(--text); line-height: 1.5; }
+    .insight-text strong { color: var(--accent); }
+
+    /* ── Responsive ── */
+    @media (max-width: 1200px) {
+      .kpi-row { grid-template-columns: repeat(3, 1fr); }
+      .grid-3  { grid-template-columns: 1fr 1fr; }
+      .grid-3-1, .grid-1-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      header { padding: 14px 16px; }
+      .container { padding: 16px; }
+      .kpi-row { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .tabs { padding: 0 16px; overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="header-left">
+    <div class="logo">R</div>
+    <div>
+      <div class="header-title">Revenue Analytics Studio</div>
+      <div class="header-sub">Marketing &amp; Engagement · Full-Funnel Dashboard · FY 2024</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="badge">● Live</div>
+    <select class="date-filter" id="periodFilter" onchange="updatePeriod(this.value)">
+      <option value="full">Full Year 2024</option>
+      <option value="h2">H2 2024</option>
+      <option value="h1">H1 2024</option>
+      <option value="q4">Q4 2024</option>
+    </select>
+  </div>
+</header>
+
+<!-- ── Tabs ──────────────────────────────────────────────────────────────── -->
+<nav class="tabs">
+  <div class="tab active" onclick="switchTab('overview')">📊 Overview</div>
+  <div class="tab" onclick="switchTab('funnel')">🎯 Marketing Funnel</div>
+  <div class="tab" onclick="switchTab('channels')">📡 Channel Attribution</div>
+  <div class="tab" onclick="switchTab('crm')">💌 CRM &amp; Engagement</div>
+  <div class="tab" onclick="switchTab('brand')">🌟 Brand &amp; SOV</div>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     TAB 1 — OVERVIEW
+══════════════════════════════════════════════════════════════════════════ -->
+<div class="container">
+<div id="tab-overview" class="tab-content active">
+
+  <!-- KPI Row -->
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-label">Total GMV</div>
+      <div class="kpi-value">€4.2M</div>
+      <div class="kpi-delta up">▲ 18.4% vs LY</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Revenue (Fees)</div>
+      <div class="kpi-value">€78K</div>
+      <div class="kpi-delta up">▲ 21.2% vs LY</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Active Merchants</div>
+      <div class="kpi-value">3,421</div>
+      <div class="kpi-delta up">▲ 12.7% vs LY</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Leads</div>
+      <div class="kpi-value">8,000</div>
+      <div class="kpi-delta up">▲ 9.3% vs LY</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg. ROAS</div>
+      <div class="kpi-value">3.24×</div>
+      <div class="kpi-delta up">▲ 0.4× vs LY</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Cost per Lead</div>
+      <div class="kpi-value">€22.4</div>
+      <div class="kpi-delta down">▼ 8.1% vs LY</div>
+    </div>
+  </div>
+
+  <!-- GMV Trend + Channel Mix -->
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Monthly GMV &amp; Revenue</div>
+          <div class="chart-subtitle">EUR · 2024 full year trend</div>
+        </div>
+      </div>
+      <canvas id="gmvTrendChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Lead Acquisition by Channel</div>
+          <div class="chart-subtitle">2024 total leads</div>
+        </div>
+      </div>
+      <canvas id="channelDonutChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Merchant Activation + Spend vs Leads -->
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Merchant Activation Trend</div>
+          <div class="chart-subtitle">Leads → Activated → Transacting</div>
+        </div>
+      </div>
+      <canvas id="activationTrendChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Spend Efficiency over Time</div>
+          <div class="chart-subtitle">Cost per Lead vs Cost per Activation</div>
+        </div>
+      </div>
+      <canvas id="efficiencyChart"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     TAB 2 — MARKETING FUNNEL
+══════════════════════════════════════════════════════════════════════════ -->
+<div id="tab-funnel" class="tab-content">
+
+  <div class="kpi-row" style="grid-template-columns:repeat(5,1fr)">
+    <div class="kpi-card">
+      <div class="kpi-label">Impressions</div>
+      <div class="kpi-value">68.4M</div>
+      <div class="kpi-delta up">▲ 14% vs LY</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Clicks</div>
+      <div class="kpi-value">412K</div>
+      <div class="kpi-delta up">▲ 11%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Leads</div>
+      <div class="kpi-value">8,000</div>
+      <div class="kpi-delta up">▲ 9.3%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Activated</div>
+      <div class="kpi-value">3,421</div>
+      <div class="kpi-delta up">▲ 12.7%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Transacting</div>
+      <div class="kpi-value">2,805</div>
+      <div class="kpi-delta up">▲ 15.2%</div>
+    </div>
+  </div>
+
+  <div class="grid-3-1">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Full Conversion Funnel</div>
+          <div class="chart-subtitle">Impressions → Transacting · 2024</div>
+        </div>
+      </div>
+      <div class="funnel-wrapper" id="funnelViz"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Time to Activation</div>
+          <div class="chart-subtitle">Days from lead to first activation</div>
+        </div>
+      </div>
+      <canvas id="timeToActChart"></canvas>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Funnel Conversion Rates by Channel</div>
+          <div class="chart-subtitle">Lead → Activation rate</div>
+        </div>
+      </div>
+      <canvas id="conversionByChannelChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Cohort Activation — 30-Day Window</div>
+          <div class="chart-subtitle">% of monthly lead cohort that activated within 30 days</div>
+        </div>
+      </div>
+      <canvas id="cohortChart"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     TAB 3 — CHANNEL ATTRIBUTION
+══════════════════════════════════════════════════════════════════════════ -->
+<div id="tab-channels" class="tab-content">
+
+  <div class="insight-panel">
+    <div class="insight-title">🔍 Attribution Insights</div>
+    <div class="insight-item">
+      <span class="insight-icon">💡</span>
+      <span class="insight-text"><strong>Referral</strong> has the highest ROAS at <strong>6.1×</strong> but only accounts for <strong>8% of total spend</strong>. Budget reallocation could unlock +€12K incremental revenue.</span>
+    </div>
+    <div class="insight-item">
+      <span class="insight-icon">⚠️</span>
+      <span class="insight-text"><strong>Display</strong> shows a lead-to-activation rate of only <strong>21%</strong> vs. portfolio average of <strong>43%</strong>. Consider A/B testing landing pages specific to display traffic.</span>
+    </div>
+    <div class="insight-item">
+      <span class="insight-icon">✅</span>
+      <span class="insight-text"><strong>Email CRM</strong> delivers the fastest activation speed at <strong>8.3 avg days</strong> and lowest cost-per-activation at <strong>€4.20</strong> — strong case for scaling lifecycle triggers.</span>
+    </div>
+  </div>
+
+  <div class="full-row chart-card">
+    <div class="chart-header">
+      <div>
+        <div class="chart-title">Channel Performance Matrix — ROAS vs Volume</div>
+        <div class="chart-subtitle">Bubble size = total spend · X = ROAS · Y = Activation Rate</div>
+      </div>
+    </div>
+    <canvas id="bubbleChart" style="max-height:320px"></canvas>
+  </div>
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">ROAS by Channel</div><div class="chart-subtitle">Revenue / Spend</div></div>
+      </div>
+      <canvas id="roasChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Cost per Activation by Channel</div><div class="chart-subtitle">EUR per activated merchant</div></div>
+      </div>
+      <canvas id="cpaChart"></canvas>
+    </div>
+  </div>
+
+  <div class="full-row chart-card">
+    <div class="chart-header">
+      <div><div class="chart-title">Channel Attribution Table</div><div class="chart-subtitle">Full performance breakdown — last-touch attribution</div></div>
+    </div>
+    <table class="data-table" id="attrTable"></table>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     TAB 4 — CRM & ENGAGEMENT
+══════════════════════════════════════════════════════════════════════════ -->
+<div id="tab-crm" class="tab-content">
+
+  <div class="kpi-row" style="grid-template-columns:repeat(5,1fr)">
+    <div class="kpi-card">
+      <div class="kpi-label">Emails Sent</div>
+      <div class="kpi-value">142K</div>
+      <div class="kpi-delta up">▲ 23%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Open Rate</div>
+      <div class="kpi-value">28.4%</div>
+      <div class="kpi-delta up">▲ 2.1pp</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Click Rate</div>
+      <div class="kpi-value">6.8%</div>
+      <div class="kpi-delta up">▲ 0.9pp</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Push Open Rate</div>
+      <div class="kpi-value">19.2%</div>
+      <div class="kpi-delta down">▼ 0.4pp</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">SMS CTR</div>
+      <div class="kpi-value">12.8%</div>
+      <div class="kpi-delta up">▲ 1.2pp</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Email Engagement Trend</div><div class="chart-subtitle">Open rate &amp; Click rate · monthly</div></div>
+      </div>
+      <canvas id="emailTrendChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">CRM Engagement by Segment</div><div class="chart-subtitle">Email open rate per segment</div></div>
+      </div>
+      <canvas id="segmentChart"></canvas>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Channel Mix — Volume</div><div class="chart-subtitle">Communications sent by type</div></div>
+      </div>
+      <canvas id="crmMixChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Engagement Rates Comparison</div><div class="chart-subtitle">Open / Click / CTOR across channels</div></div>
+      </div>
+      <canvas id="engagementCompareChart"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     TAB 5 — BRAND & SOV
+══════════════════════════════════════════════════════════════════════════ -->
+<div id="tab-brand" class="tab-content">
+
+  <div class="kpi-row" style="grid-template-columns:repeat(5,1fr)">
+    <div class="kpi-card">
+      <div class="kpi-label">Aided Awareness (DE)</div>
+      <div class="kpi-value">63%</div>
+      <div class="kpi-delta up">▲ 4pp vs LY</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Unaided Awareness (DE)</div>
+      <div class="kpi-value">27%</div>
+      <div class="kpi-delta up">▲ 2pp</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Consideration</div>
+      <div class="kpi-value">34%</div>
+      <div class="kpi-delta up">▲ 3pp</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Net Promoter Score</div>
+      <div class="kpi-value">52</div>
+      <div class="kpi-delta up">▲ 5pts</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Share of Voice</div>
+      <div class="kpi-value">22%</div>
+      <div class="kpi-delta up">▲ 3pp</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Brand Awareness Funnel — Top 5 Markets</div><div class="chart-subtitle">Aided · Unaided · Consideration · Dec 2024</div></div>
+      </div>
+      <canvas id="brandAwarenessChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Share of Voice — Trend</div><div class="chart-subtitle">Monthly SOV across markets</div></div>
+      </div>
+      <canvas id="sovTrendChart"></canvas>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">NPS Score by Market</div><div class="chart-subtitle">Q4 2024</div></div>
+      </div>
+      <canvas id="npsChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Brand-Driven vs Paid Acquisition</div><div class="chart-subtitle">Lead source split — organic uplift from brand investment</div></div>
+      </div>
+      <canvas id="brandVsPaidChart"></canvas>
+    </div>
+  </div>
+
+</div>
+
+</div><!-- /container -->
+
+<!-- ── Scripts ────────────────────────────────────────────────────────────── -->
+<script>
+// ── Helpers ──────────────────────────────────────────────────────────────────
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const COLORS  = ['#6366f1','#10b981','#f59e0b','#3b82f6','#ec4899','#14b8a6','#f97316','#8b5cf6'];
+
+function rnd(min, max) { return Math.random() * (max - min) + min; }
+function series(len, min, max, trend=0) {
+  let v = rnd(min, max);
+  return Array.from({length:len}, () => {
+    v = Math.max(min, Math.min(max, v + rnd(-v*.08, v*.08) + trend));
+    return Math.round(v);
+  });
+}
+
+const gridOpts = {
+  color: 'rgba(255,255,255,.05)',
+  borderColor: 'rgba(255,255,255,.08)'
+};
+const baseOpts = () => ({
+  responsive: true,
+  maintainAspectRatio: true,
+  plugins: {
+    legend: { labels: { color: '#94a3b8', font: { size: 11 }, boxWidth: 10 } },
+    tooltip: {
+      backgroundColor: '#1c2033',
+      borderColor: '#252a3d',
+      borderWidth: 1,
+      titleColor: '#e2e8f0',
+      bodyColor: '#94a3b8',
+    }
+  },
+  scales: {
+    x: { ticks: { color: '#64748b', font:{size:10} }, grid: gridOpts },
+    y: { ticks: { color: '#64748b', font:{size:10} }, grid: gridOpts }
+  }
+});
+
+// ── Tab switching ─────────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+function updatePeriod(v) { /* hook for filter logic */ }
+
+// ────────────────────────────────────────────────────────────────────────────
+// OVERVIEW CHARTS
+// ────────────────────────────────────────────────────────────────────────────
+
+// GMV & Revenue trend
+const gmvData    = [280,310,345,390,420,450,480,510,490,540,580,610].map(v => v * 1000);
+const revData    = gmvData.map(v => Math.round(v * 0.019));
+new Chart(document.getElementById('gmvTrendChart'), {
+  type: 'bar',
+  data: {
+    labels: months,
+    datasets: [
+      { label: 'GMV (€)', data: gmvData, backgroundColor: 'rgba(99,102,241,.5)', borderColor: '#6366f1', borderWidth:1, yAxisID:'y' },
+      { label: 'Revenue (€)', data: revData, type:'line', backgroundColor: 'rgba(16,185,129,.1)', borderColor: '#10b981', borderWidth:2, pointRadius:3, fill:true, yAxisID:'y1' }
+    ]
+  },
+  options: { ...baseOpts(), scales: {
+    x: { ticks:{color:'#64748b',font:{size:10}}, grid: gridOpts },
+    y: { ticks:{color:'#64748b',font:{size:10},callback:v=>'€'+(v/1000)+'K'}, grid: gridOpts },
+    y1:{ position:'right', ticks:{color:'#10b981',font:{size:10},callback:v=>'€'+v.toLocaleString()}, grid:{display:false} }
+  }}
+});
+
+// Channel donut
+new Chart(document.getElementById('channelDonutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Paid Search','Paid Social','Email CRM','Organic','Display','Referral'],
+    datasets:[{ data:[2240,1680,1120,960,720,640], backgroundColor: COLORS, borderWidth:2, borderColor:'#1c2033' }]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:true,
+    plugins:{
+      legend:{ position:'right', labels:{color:'#94a3b8',font:{size:11},boxWidth:12} },
+      tooltip: { backgroundColor:'#1c2033', borderColor:'#252a3d', borderWidth:1, titleColor:'#e2e8f0', bodyColor:'#94a3b8' }
+    },
+    cutout:'65%'
+  }
+});
+
+// Activation trend
+new Chart(document.getElementById('activationTrendChart'), {
+  type: 'bar',
+  data: {
+    labels: months,
+    datasets: [
+      { label:'Leads',       data: series(12,550,750,5), backgroundColor:'rgba(99,102,241,.4)', stack:'s' },
+      { label:'Activated',   data: series(12,220,320,2), backgroundColor:'rgba(16,185,129,.5)', stack:'s2' },
+      { label:'Transacting', data: series(12,160,270,2), backgroundColor:'rgba(245,158,11,.5)', stack:'s3' },
+    ]
+  },
+  options: baseOpts()
+});
+
+// Efficiency trend
+new Chart(document.getElementById('efficiencyChart'), {
+  type: 'line',
+  data: {
+    labels: months,
+    datasets: [
+      { label:'Cost / Lead (€)',       data: [28,27,26,25,24,23,23,22,22,21,21,20], borderColor:'#6366f1', backgroundColor:'rgba(99,102,241,.1)', borderWidth:2, pointRadius:3, fill:true },
+      { label:'Cost / Activation (€)', data: [68,65,63,61,59,57,55,54,52,51,50,49], borderColor:'#f59e0b', backgroundColor:'rgba(245,158,11,.05)', borderWidth:2, pointRadius:3, fill:false }
+    ]
+  },
+  options: baseOpts()
+});
+
+// ────────────────────────────────────────────────────────────────────────────
+// FUNNEL CHARTS
+// ────────────────────────────────────────────────────────────────────────────
+
+// Funnel visualisation
+const funnelData = [
+  { label:'Impressions', count:68400000, fmt:'68.4M', color:'#6366f1' },
+  { label:'Clicks',      count:412000,   fmt:'412K',  color:'#8b5cf6' },
+  { label:'Leads',       count:8000,     fmt:'8,000', color:'#ec4899' },
+  { label:'Activated',   count:3421,     fmt:'3,421', color:'#10b981' },
+  { label:'Transacting', count:2805,     fmt:'2,805', color:'#14b8a6' },
+];
+const funnelEl = document.getElementById('funnelViz');
+funnelData.forEach((step, i) => {
+  const conv = i === 0 ? '100%' : ((step.count / funnelData[i-1].count * 100).toFixed(2) + '% from prev');
+  const pct  = Math.max(15, Math.round(step.count / funnelData[0].count * 100 * 5));
+  funnelEl.innerHTML += `
+    <div class="funnel-step">
+      <div class="funnel-label">${step.label}</div>
+      <div class="funnel-bar-wrap">
+        <div class="funnel-bar" style="width:${Math.min(pct,100)}%;background:${step.color}">${step.fmt}</div>
+      </div>
+      <div class="funnel-meta">
+        <div class="funnel-count">${step.fmt}</div>
+        <div class="funnel-conv">${conv}</div>
+      </div>
+    </div>`;
+});
+
+// Time to activation
+new Chart(document.getElementById('timeToActChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Same Day','Within Week','Within Month','31–60 days','61+ days'],
+    datasets:[{ label:'Merchants', data:[412,1105,1281,423,200], backgroundColor: COLORS, borderRadius:6 }]
+  },
+  options: { ...baseOpts(), plugins:{ legend:{display:false} } }
+});
+
+// Conversion by channel
+new Chart(document.getElementById('conversionByChannelChart'), {
+  type: 'bar',
+  data: {
+    labels:['Referral','Email CRM','Organic','Paid Search','Paid Social','Display'],
+    datasets:[
+      { label:'Lead → Activation', data:[60,52,41,38,29,21], backgroundColor: COLORS.map(c=>c+'99'), borderColor: COLORS, borderWidth:2, borderRadius:6 }
+    ]
+  },
+  options: { ...baseOpts(), indexAxis:'y', plugins:{legend:{display:false}}, scales:{
+    x:{ticks:{color:'#64748b',font:{size:10},callback:v=>v+'%'}, grid: gridOpts},
+    y:{ticks:{color:'#64748b',font:{size:10}}, grid:{display:false}}
+  }}
+});
+
+// Cohort activation
+new Chart(document.getElementById('cohortChart'), {
+  type: 'line',
+  data: {
+    labels: months,
+    datasets:[{ label:'30-day Activation %', data:[38,41,39,43,44,46,45,48,47,50,51,53], borderColor:'#10b981', backgroundColor:'rgba(16,185,129,.1)', borderWidth:2, pointRadius:4, fill:true }]
+  },
+  options: { ...baseOpts(), scales:{
+    x:{ticks:{color:'#64748b',font:{size:10}}, grid: gridOpts},
+    y:{ticks:{color:'#64748b',font:{size:10},callback:v=>v+'%'}, grid: gridOpts, min:30, max:60}
+  }}
+});
+
+// ────────────────────────────────────────────────────────────────────────────
+// CHANNEL ATTRIBUTION CHARTS
+// ────────────────────────────────────────────────────────────────────────────
+
+const channels     = ['Referral','Email CRM','Paid Search','Organic','Paid Social','Display'];
+const roasValues   = [6.1, 5.2, 3.4, 3.1, 2.2, 1.4];
+const cpaValues    = [4.2, 4.8, 28.4, 0, 42.1, 67.3];
+const actRates     = [60, 52, 38, 41, 29, 21];
+const spendValues  = [18000, 42000, 148000, 0, 85000, 31000];
+
+// ROAS
+new Chart(document.getElementById('roasChart'), {
+  type: 'bar',
+  data: {
+    labels: channels,
+    datasets:[{ label:'ROAS', data: roasValues, backgroundColor: channels.map((_,i)=> roasValues[i]>3 ? 'rgba(16,185,129,.6)' : roasValues[i]>2 ? 'rgba(245,158,11,.6)' : 'rgba(239,68,68,.6)'), borderRadius:6 }]
+  },
+  options:{ ...baseOpts(), plugins:{legend:{display:false}}, scales:{
+    x:{ticks:{color:'#64748b',font:{size:10}}, grid: gridOpts},
+    y:{ticks:{color:'#64748b',font:{size:10},callback:v=>v+'×'}, grid: gridOpts}
+  }}
+});
+
+// CPA
+new Chart(document.getElementById('cpaChart'), {
+  type: 'bar',
+  data: {
+    labels: channels.filter((_,i)=>cpaValues[i]>0),
+    datasets:[{ label:'Cost / Activation (€)', data: cpaValues.filter(v=>v>0), backgroundColor:'rgba(99,102,241,.5)', borderColor:'#6366f1', borderWidth:1, borderRadius:6 }]
+  },
+  options:{ ...baseOpts(), plugins:{legend:{display:false}} }
+});
+
+// Bubble chart
+new Chart(document.getElementById('bubbleChart'), {
+  type: 'bubble',
+  data: {
+    datasets: channels.map((ch,i) => ({
+      label: ch,
+      data:[{ x: roasValues[i], y: actRates[i], r: Math.max(6, Math.sqrt((spendValues[i]||5000)/300)) }],
+      backgroundColor: COLORS[i]+'99',
+      borderColor: COLORS[i],
+      borderWidth:2
+    }))
+  },
+  options:{ responsive:true, maintainAspectRatio:true,
+    plugins:{ legend:{ labels:{color:'#94a3b8',font:{size:11},boxWidth:12} }, tooltip:{ backgroundColor:'#1c2033', borderColor:'#252a3d', borderWidth:1, titleColor:'#e2e8f0', bodyColor:'#94a3b8' } },
+    scales:{
+      x:{ title:{display:true,text:'ROAS',color:'#64748b',font:{size:11}}, ticks:{color:'#64748b',font:{size:10},callback:v=>v+'×'}, grid: gridOpts },
+      y:{ title:{display:true,text:'Lead → Activation Rate (%)',color:'#64748b',font:{size:11}}, ticks:{color:'#64748b',font:{size:10},callback:v=>v+'%'}, grid: gridOpts }
+    }
+  }
+});
+
+// Attribution table
+const tableData = channels.map((ch,i)=>({
+  channel:ch,
+  spend: i===3?'€0 (organic)':'€'+[18,42,148,0,85,31][i].toLocaleString()+'K',
+  leads: [640,1120,2240,960,1680,720][i].toLocaleString(),
+  activated: [384,582,851,394,487,151][i].toLocaleString(),
+  roas: roasValues[i]+'×',
+  cpa: i===3?'N/A':'€'+cpaValues[i],
+  status: roasValues[i]>4?'top':roasValues[i]>2.5?'good':'review'
+}));
+const tEl = document.getElementById('attrTable');
+tEl.innerHTML = `<thead><tr><th>Channel</th><th>Spend</th><th>Leads</th><th>Activated</th><th>ROAS</th><th>Cost / Activation</th><th>Status</th></tr></thead><tbody>`;
+tableData.forEach(r=>{
+  const cls = r.status==='top'?'pill-green':r.status==='good'?'pill-blue':'pill-yellow';
+  const lbl = r.status==='top'?'Top Performer':r.status==='good'?'On Track':'Needs Review';
+  tEl.innerHTML += `<tr><td><strong>${r.channel}</strong></td><td>${r.spend}</td><td>${r.leads}</td><td>${r.activated}</td><td><strong>${r.roas}</strong></td><td>${r.cpa}</td><td><span class="pill ${cls}">${lbl}</span></td></tr>`;
+});
+tEl.innerHTML += '</tbody>';
+
+// ────────────────────────────────────────────────────────────────────────────
+// CRM CHARTS
+// ────────────────────────────────────────────────────────────────────────────
+
+new Chart(document.getElementById('emailTrendChart'), {
+  type:'line',
+  data:{
+    labels: months,
+    datasets:[
+      { label:'Open Rate', data:[25,26,26,27,27,28,28,29,29,30,30,31].map(v=>v/100*100), borderColor:'#6366f1', backgroundColor:'rgba(99,102,241,.1)', borderWidth:2, pointRadius:3, fill:true, yAxisID:'y' },
+      { label:'Click Rate', data:[5.8,6.0,6.1,6.2,6.4,6.5,6.6,6.8,6.9,7.0,7.1,7.2], borderColor:'#10b981', backgroundColor:'rgba(16,185,129,.05)', borderWidth:2, pointRadius:3, fill:false, yAxisID:'y1' }
+    ]
+  },
+  options:{ ...baseOpts(), scales:{
+    x:{ticks:{color:'#64748b',font:{size:10}}, grid: gridOpts},
+    y:{ticks:{color:'#64748b',font:{size:10},callback:v=>v+'%'}, grid: gridOpts, min:20, max:35},
+    y1:{position:'right', ticks:{color:'#10b981',font:{size:10},callback:v=>v+'%'}, grid:{display:false}}
+  }}
+});
+
+new Chart(document.getElementById('segmentChart'), {
+  type:'bar',
+  data:{
+    labels:['High Value','Onboarding','New Lead','Inactive 90d','Churned'],
+    datasets:[
+      { label:'Open Rate (%)', data:[41,35,28,18,12], backgroundColor:COLORS, borderRadius:6 }
+    ]
+  },
+  options:{ ...baseOpts(), indexAxis:'y', plugins:{legend:{display:false}}, scales:{
+    x:{ticks:{color:'#64748b',font:{size:10},callback:v=>v+'%'}, grid: gridOpts},
+    y:{ticks:{color:'#64748b',font:{size:10}}, grid:{display:false}}
+  }}
+});
+
+new Chart(document.getElementById('crmMixChart'), {
+  type:'doughnut',
+  data:{
+    labels:['Email','Push','SMS'],
+    datasets:[{ data:[142000,75000,48000], backgroundColor:['#6366f1','#10b981','#f59e0b'], borderWidth:2, borderColor:'#1c2033' }]
+  },
+  options:{ responsive:true, maintainAspectRatio:true, plugins:{ legend:{position:'right',labels:{color:'#94a3b8',font:{size:11},boxWidth:12}}, tooltip:{backgroundColor:'#1c2033',borderColor:'#252a3d',borderWidth:1,titleColor:'#e2e8f0',bodyColor:'#94a3b8'} }, cutout:'65%' }
+});
+
+new Chart(document.getElementById('engagementCompareChart'), {
+  type:'bar',
+  data:{
+    labels:['Email','Push','SMS'],
+    datasets:[
+      { label:'Open/Click Rate', data:[28.4,19.2,null], backgroundColor:'rgba(99,102,241,.6)', borderRadius:4 },
+      { label:'Click/CTOR Rate', data:[6.8,null,12.8], backgroundColor:'rgba(16,185,129,.6)', borderRadius:4 },
+      { label:'CTOR', data:[23.9,null,null], backgroundColor:'rgba(245,158,11,.6)', borderRadius:4 }
+    ]
+  },
+  options:{ ...baseOpts(), scales:{
+    x:{ticks:{color:'#64748b',font:{size:10}}, grid: gridOpts},
+    y:{ticks:{color:'#64748b',font:{size:10},callback:v=>v+'%'}, grid: gridOpts}
+  }}
+});
+
+// ────────────────────────────────────────────────────────────────────────────
+// BRAND CHARTS
+// ────────────────────────────────────────────────────────────────────────────
+
+new Chart(document.getElementById('brandAwarenessChart'), {
+  type:'bar',
+  data:{
+    labels:['DE','GB','FR','IT','ES'],
+    datasets:[
+      { label:'Aided Awareness', data:[63,58,52,49,47], backgroundColor:'rgba(99,102,241,.7)', borderRadius:4 },
+      { label:'Unaided Awareness', data:[27,23,19,17,16], backgroundColor:'rgba(139,92,246,.6)', borderRadius:4 },
+      { label:'Consideration', data:[34,31,27,24,22], backgroundColor:'rgba(16,185,129,.6)', borderRadius:4 }
+    ]
+  },
+  options:{ ...baseOpts(), scales:{
+    x:{ticks:{color:'#64748b',font:{size:10}}, grid: gridOpts},
+    y:{ticks:{color:'#64748b',font:{size:10},callback:v=>v+'%'}, grid: gridOpts}
+  }}
+});
+
+new Chart(document.getElementById('sovTrendChart'), {
+  type:'line',
+  data:{
+    labels: months,
+    datasets:[
+      { label:'DE', data:[18,19,19,20,20,21,21,22,22,23,23,22], borderColor:'#6366f1', borderWidth:2, pointRadius:3, fill:false },
+      { label:'GB', data:[15,16,16,17,17,18,18,19,19,20,20,19], borderColor:'#10b981', borderWidth:2, pointRadius:3, fill:false },
+      { label:'FR', data:[10,11,11,12,12,13,13,14,14,14,15,14], borderColor:'#f59e0b', borderWidth:2, pointRadius:3, fill:false }
+    ]
+  },
+  options:{ ...baseOpts(), scales:{
+    x:{ticks:{color:'#64748b',font:{size:10}}, grid: gridOpts},
+    y:{ticks:{color:'#64748b',font:{size:10},callback:v=>v+'%'}, grid: gridOpts}
+  }}
+});
+
+new Chart(document.getElementById('npsChart'), {
+  type:'bar',
+  data:{
+    labels:['DE','GB','FR','IT','ES'],
+    datasets:[{ label:'NPS Score', data:[52,48,44,41,38], backgroundColor:['#10b981','#10b981','#f59e0b','#f59e0b','#f59e0b'], borderRadius:6 }]
+  },
+  options:{ ...baseOpts(), plugins:{legend:{display:false}}, scales:{
+    x:{ticks:{color:'#64748b',font:{size:10}}, grid: gridOpts},
+    y:{ticks:{color:'#64748b',font:{size:10}}, grid: gridOpts, min:0, max:70}
+  }}
+});
+
+new Chart(document.getElementById('brandVsPaidChart'), {
+  type:'line',
+  data:{
+    labels: months,
+    datasets:[
+      { label:'Organic (Brand-Driven)', data:[620,640,670,720,760,790,830,870,890,920,960,980], borderColor:'#10b981', backgroundColor:'rgba(16,185,129,.1)', borderWidth:2, pointRadius:3, fill:true },
+      { label:'Paid Acquisition', data:[860,880,890,910,930,950,960,970,960,980,990,1000], borderColor:'#6366f1', backgroundColor:'rgba(99,102,241,.05)', borderWidth:2, pointRadius:3, fill:false }
+    ]
+  },
+  options:{ ...baseOpts(), plugins:{
+    legend:{labels:{color:'#94a3b8',font:{size:11},boxWidth:12}},
+    tooltip:{backgroundColor:'#1c2033',borderColor:'#252a3d',borderWidth:1,titleColor:'#e2e8f0',bodyColor:'#94a3b8'}
+  }}
+});
+</script>
+</body>
+</html>
